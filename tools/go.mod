@@ -1,6 +1,6 @@
 module github.com/honeycombio/enhance-indexing-s3-exporter/tools
 
-go 1.26.10
+go 1.26.11
 
 replace github.com/honeycombio/enhance-indexing-s3-exporter/index => ../index
 
