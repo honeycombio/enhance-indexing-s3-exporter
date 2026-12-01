@@ -1,6 +1,12 @@
 # Enhance Indexing S3 Exporter Changelog
 
-## [v0.0.33] = 2026-11-02
+## [v0.0.34] - 2026-12-01
+
+- chore: Go v1.26.11 (#115) | [Ian Adams](https://github.com/mrsillydog)
+- chore: OTel v0.166.0 (#114) | [Ian Adams](https://github.com/mrsillydog)
+- chore: OTel v0.165.0 (#113) | [Dakota Paasman](https://github.com/dpaasman00)
+
+## [v0.0.33] - 2026-11-02
 
 - chore: OTel v0.164.1 (#111) | [Ian Adams](https://github.com/mrsillydog)
 - chore: Bump Go to 1.26.10 (#110) | [Ian Adams](https://github.com/mrsillydog)
