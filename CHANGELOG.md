@@ -1,5 +1,9 @@
 # Enhance Indexing S3 Exporter Changelog
 
+## [v0.0.35] - 2026-12-15
+
+- chore: update OTel to v0.167.0 (#117) | [Dakota Paasman](https://github.com/dpaasman00)
+
 ## [v0.0.34] - 2026-12-01
 
 - chore: Go v1.26.11 (#115) | [Ian Adams](https://github.com/mrsillydog)
