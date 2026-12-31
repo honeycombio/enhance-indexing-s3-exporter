@@ -5,7 +5,9 @@ import (
 	"compress/gzip"
 	"context"
 	"io"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/aws/aws-sdk-go-v2/feature/s3/manager"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
@@ -356,4 +358,31 @@ func TestGenerateKey(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestGenerateKeyGoTimeFormat(t *testing.T) {
+	goLayout := "year=2006/month=01/day=02/hour=15/minute=04"
+	writer := &S3Writer{
+		config: &awss3exporter.S3UploaderConfig{
+			S3Bucket:          "test-bucket",
+			Region:            "us-east-1",
+			S3Prefix:          "my-files/",
+			S3PartitionFormat: goLayout,
+		},
+		marshaler: awss3exporter.OtlpJSON,
+		uploader:  &mockS3WriterUploader{},
+		logger:    zap.NewNop(),
+	}
+
+	before := time.Now().UTC()
+	key, minute := writer.generateKey("traces")
+	after := time.Now().UTC()
+
+	assert.GreaterOrEqual(t, minute, 0)
+	assert.Less(t, minute, 60)
+	assert.NotContains(t, key, goLayout)
+	assert.True(t,
+		strings.Contains(key, before.Format(goLayout)) || strings.Contains(key, after.Format(goLayout)),
+		"expected key %q to contain formatted Go time path %q", key, before.Format(goLayout),
+	)
 }

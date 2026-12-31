@@ -102,30 +102,27 @@ func createDefaultConfig() component.Config {
 	}
 }
 
+var (
+	goTimePlaceholders   = []string{"2006", "01", "02", "15", "04"}
+	unixTimePlaceholders = []string{"%Y", "%m", "%d", "%H", "%M"}
+)
+
+func hasAllPlaceholders(format string, placeholders []string) bool {
+	for _, placeholder := range placeholders {
+		if !strings.Contains(format, placeholder) {
+			return false
+		}
+	}
+	return true
+}
+
 func validateS3PartitionFormat(format string) error {
 	if format == "" {
 		return fmt.Errorf("S3PartitionFormat cannot be empty")
 	}
 
-	goTimePlaceholders := []string{"2006", "01", "02", "15", "04"}
-	unixTimePlaceholders := []string{"%Y", "%m", "%d", "%H", "%M"}
-
-	hasGoTimePlaceholders := true
-
-	for _, placeholder := range goTimePlaceholders {
-		if !strings.Contains(format, placeholder) {
-			hasGoTimePlaceholders = false
-			break
-		}
-	}
-
-	hasUnixTimePlaceholders := true
-	for _, placeholder := range unixTimePlaceholders {
-		if !strings.Contains(format, placeholder) {
-			hasUnixTimePlaceholders = false
-			break
-		}
-	}
+	hasGoTimePlaceholders := hasAllPlaceholders(format, goTimePlaceholders)
+	hasUnixTimePlaceholders := hasAllPlaceholders(format, unixTimePlaceholders)
 
 	if !hasGoTimePlaceholders && !hasUnixTimePlaceholders {
 		return fmt.Errorf("S3PartitionFormat must contain placeholders of year, month, day, hour and minute (e.g., 2006, 01, 02, 15, 04 or %%Y, %%m, %%d, %%H, %%M)")
