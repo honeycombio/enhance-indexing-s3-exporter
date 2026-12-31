@@ -162,20 +162,6 @@ func validateHostname(hostname string) error {
 	return nil
 }
 
-var authResponse struct {
-	Data struct {
-		Attributes struct {
-			Disabled bool     `json:"disabled"`
-			Scopes   []string `json:"scopes"`
-		} `json:"attributes"`
-	}
-	Included []struct {
-		Attributes struct {
-			Slug string `json:"slug"`
-		} `json:"attributes"`
-	} `json:"included"`
-}
-
 func validateAPIKey(cfg *Config) (string, error) {
 	authURL := fmt.Sprintf("%s/2/auth", cfg.APIEndpoint)
 
@@ -198,6 +184,20 @@ func validateAPIKey(cfg *Config) (string, error) {
 		body, err := io.ReadAll(resp.Body)
 		if err != nil {
 			return "", fmt.Errorf("failed to read response body: %w", err)
+		}
+
+		var authResponse struct {
+			Data struct {
+				Attributes struct {
+					Disabled bool     `json:"disabled"`
+					Scopes   []string `json:"scopes"`
+				} `json:"attributes"`
+			}
+			Included []struct {
+				Attributes struct {
+					Slug string `json:"slug"`
+				} `json:"attributes"`
+			} `json:"included"`
 		}
 
 		if err := json.Unmarshal(body, &authResponse); err != nil {

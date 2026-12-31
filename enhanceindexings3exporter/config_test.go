@@ -2,6 +2,10 @@ package enhanceindexings3exporter
 
 import (
 	"context"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"sync"
 	"testing"
 	"time"
 
@@ -441,4 +445,73 @@ func TestConfigValidation(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestValidateAPIKey(t *testing.T) {
+	t.Run("does not leak state across sequential calls", func(t *testing.T) {
+		var body string
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write([]byte(body))
+		}))
+		defer srv.Close()
+
+		cfg := &Config{
+			APIEndpoint: srv.URL,
+			APIKey:      configopaque.String("test-key"),
+			APISecret:   configopaque.String("test-secret"),
+		}
+
+		// 1. Valid response sets scopes and included slug.
+		body = `{"data":{"attributes":{"disabled":false,"scopes":["enhance:write"]}},"included":[{"attributes":{"slug":"team-a"}}]}`
+		slug, err := validateAPIKey(cfg)
+		require.NoError(t, err)
+		assert.Equal(t, "team-a", slug)
+
+		// 2. Empty JSON object must not inherit scopes or slug from the previous call.
+		body = `{}`
+		_, err = validateAPIKey(cfg)
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "required scopes")
+
+		// 3. Disabled key followed by a valid response omitting "disabled" must not stay disabled.
+		body = `{"data":{"attributes":{"disabled":true,"scopes":["enhance:write"]}},"included":[{"attributes":{"slug":"team-a"}}]}`
+		_, err = validateAPIKey(cfg)
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "disabled")
+
+		body = `{"data":{"attributes":{"scopes":["enhance:write"]}},"included":[{"attributes":{"slug":"team-b"}}]}`
+		slug, err = validateAPIKey(cfg)
+		require.NoError(t, err)
+		assert.Equal(t, "team-b", slug)
+	})
+
+	t.Run("concurrent calls do not race", func(t *testing.T) {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			slug := r.Header.Get("Authorization")
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusOK)
+			_, _ = fmt.Fprintf(w, `{"data":{"attributes":{"disabled":false,"scopes":["enhance:write"]}},"included":[{"attributes":{"slug":%q}}]}`, slug)
+		}))
+		defer srv.Close()
+
+		const goroutines = 8
+		var wg sync.WaitGroup
+		wg.Add(goroutines)
+		for i := range goroutines {
+			go func(id int) {
+				defer wg.Done()
+				cfg := &Config{
+					APIEndpoint: srv.URL,
+					APIKey:      configopaque.String(fmt.Sprintf("key-%d", id)),
+					APISecret:   configopaque.String("secret"),
+				}
+				slug, err := validateAPIKey(cfg)
+				assert.NoError(t, err)
+				assert.Equal(t, fmt.Sprintf("Bearer key-%d:secret", id), slug)
+			}(i)
+		}
+		wg.Wait()
+	})
 }
