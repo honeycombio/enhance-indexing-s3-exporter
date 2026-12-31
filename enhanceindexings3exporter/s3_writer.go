@@ -95,7 +95,13 @@ func (w *S3Writer) generateKey(signalType string) (string, int) {
 
 	now := time.Now().UTC()
 
-	timePath := timefmt.Format(now, w.config.S3PartitionFormat)
+	var timePath string
+	if !hasAllPlaceholders(w.config.S3PartitionFormat, unixTimePlaceholders) &&
+		hasAllPlaceholders(w.config.S3PartitionFormat, goTimePlaceholders) {
+		timePath = now.Format(w.config.S3PartitionFormat)
+	} else {
+		timePath = timefmt.Format(now, w.config.S3PartitionFormat)
+	}
 
 	if prefix != "" && prefix[len(prefix)-1] != '/' {
 		prefix += "/"
